@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:default}
 /* Barre du haut et menu latéral */
 .bar{position:sticky;top:0;z-index:1500;display:flex;align-items:center;gap:12px;height:60px;padding:0 12px;background:var(--ink);color:var(--bg)}
 .bar .burger{border:0;background:none;color:inherit;width:44px;padding:0;font-size:24px}
-.bar b{font-weight:500;font-size:18px}.bar span{margin-left:auto;font-size:14px;opacity:.8}
+.bar b{font-weight:500;font-size:18px}#barInfo{margin-left:auto;font-size:14px;opacity:.8}
 nav{position:fixed;z-index:1600;top:0;bottom:0;left:0;width:var(--nav);max-width:85vw;background:var(--bg);border-right:1px solid var(--ink);transform:translateX(-102%);transition:transform .2s;display:flex;flex-direction:column;padding:12px 0}
 nav.open{transform:none}
 nav .head{display:flex;justify-content:space-between;align-items:center;padding:4px 12px 14px 20px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -134,19 +134,79 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 .print-only{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tfoot td::before{content:none}}
 @media print{.bar,nav,.scrim,.vhead,#statsBlock,.filters,.secthead .tools,footer,.act,.toast{display:none!important}main{margin:0!important}.print-only{display:block}body{font-size:12px;background:#fff;color:#000}section{border:0;padding:10px 0}td,th{padding:5px}}
+/* Accès / comptes */
+#gate{position:fixed;inset:0;z-index:3000;background:var(--bg);overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#gate[hidden]{display:none}
+#gate .pitch{background:var(--ink);color:var(--bg);padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+#gate .pitch h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
+#gate .pitch ul{margin:0;padding-left:20px;font-size:17px;max-width:46ch}#gate .pitch li{margin-bottom:6px}
+#gate .road{height:14px;background:var(--acc);max-width:420px}
+#gate .card{padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;max-width:560px;width:100%}
+#gate form{padding:0;gap:12px}
+#gate .tabs{display:flex;gap:0;margin-bottom:18px;border-bottom:1px solid var(--line)}
+#gate .tabs button{border:0;border-bottom:4px solid transparent;background:none;padding:8px 14px;font-weight:500}
+#gate .tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+#gate .ok{color:light-dark(#1b5e20,#a5d6a7);font-size:15px}
+#gate .alt{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:860px){#gate{grid-template-columns:minmax(0,1fr)}#gate .pitch{padding:28px 20px}#gate .pitch ul{display:none}}
+.modal{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.modal>div{background:var(--bg);border:1px solid var(--ink);padding:24px;max-width:460px;width:100%;display:grid;gap:14px}
+#sync{font-size:13px;opacity:.85;white-space:nowrap}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;background:var(--soft)}
+.todo{background:var(--acc);color:#111;padding:0 4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="bar"><button type="button" class="burger" id="bMenu" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false">☰</button><b>Indemnités kilométriques</b><span id="barInfo"></span></div>
+<div id="gate" hidden>
+ <div class="pitch">
+  <h1>Indemnités kilométriques</h1>
+  <div class="road"></div>
+  <ul><li>Saisissez un départ et une arrivée, la distance est calculée par la route.</li><li>L'indemnité suit le barème fiscal en vigueur.</li><li>Tous vos trajets sont classés, par client, prêts à exporter.</li></ul>
+ </div>
+ <div class="card">
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-g="login" aria-selected="true">Se connecter</button><button type="button" role="tab" data-g="signup" aria-selected="false">Créer un compte</button></div>
+  <form id="gLogin" data-g="login">
+   <h2>Connexion</h2>
+   <div><label for="gEmail">Adresse e-mail</label><input type="email" id="gEmail" autocomplete="email" required></div>
+   <div><label for="gPass">Mot de passe</label><input type="password" id="gPass" autocomplete="current-password" required></div>
+   <button type="submit" class="pri">Se connecter</button>
+   <button type="button" class="link" data-goto="forgot" style="justify-self:start">Mot de passe oublié ?</button>
+  </form>
+  <form id="gSignup" data-g="signup" hidden>
+   <h2>Créer votre compte</h2>
+   <div><label for="sEmail">Adresse e-mail</label><input type="email" id="sEmail" autocomplete="email" required></div>
+   <div><label for="sPass">Mot de passe (8 caractères minimum)</label><input type="password" id="sPass" autocomplete="new-password" minlength="8" required></div>
+   <label class="check" style="font-size:14px"><input type="checkbox" id="sCgu" required> J'ai lu la <a href="#confidentialite" data-close-gate>politique de confidentialité</a></label>
+   <button type="submit" class="pri">Créer mon compte</button>
+  </form>
+  <form id="gForgot" data-g="forgot" hidden>
+   <h2>Mot de passe oublié</h2>
+   <p class="note" style="margin:0">Indiquez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+   <div><label for="fEmail">Adresse e-mail</label><input type="email" id="fEmail" autocomplete="email" required></div>
+   <button type="submit" class="pri">Recevoir le lien</button>
+   <button type="button" class="link" data-goto="login" style="justify-self:start">Retour à la connexion</button>
+  </form>
+  <form id="gNew" data-g="newpass" hidden>
+   <h2>Nouveau mot de passe</h2>
+   <div><label for="nPass">Nouveau mot de passe (8 caractères minimum)</label><input type="password" id="nPass" autocomplete="new-password" minlength="8" required></div>
+   <button type="submit" class="pri">Enregistrer le mot de passe</button>
+  </form>
+  <div class="msg" id="gMsg" role="status" style="margin-top:12px"></div>
+  <div class="alt">Vous préférez essayer d'abord ? <button type="button" class="link" id="bLocal" style="padding:0">Continuer sans compte</button> : vos trajets resteront alors uniquement sur cet appareil.</div>
+ </div>
+</div>
+<div class="modal" id="modal" hidden><div><h2 id="mTitle" style="margin:0"></h2><p id="mText" style="margin:0"></p><div class="tools"><button type="button" class="pri" id="mYes"></button><button type="button" id="mNo"></button></div></div></div>
+<div class="bar"><button type="button" class="burger" id="bMenu" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false">☰</button><b>Indemnités kilométriques</b><span id="barInfo"></span><span id="sync"></span></div>
 <nav id="nav" aria-label="Menu principal">
  <div class="head"><b>Menu</b><button type="button" class="link" id="bClose" aria-label="Fermer le menu" style="font-size:22px;text-decoration:none">✕</button></div>
  <a href="#calcul" data-v="calcul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 17c6 0 2-8 8-10"/></svg>Calcul des indemnités</a>
  <a href="#recap" data-v="recap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Récapitulatif des trajets</a>
  <a href="#reglementation" data-v="reglementation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Réglementation</a>
  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Véhicules et réglages</a>
- <div class="foot"><button type="button" id="bInstall" class="acc" hidden style="width:100%;margin-bottom:12px">Installer l’application</button>Barème kilométrique publié en 2026 (revenus 2025).</div>
+ <div class="foot"><button type="button" id="bInstall" class="acc" hidden style="width:100%;margin-bottom:12px">Installer l’application</button><div id="navAcct" style="margin-bottom:10px;color:var(--ink)"></div>Barème kilométrique publié en 2026 (revenus 2025).<br><a href="#confidentialite">Confidentialité et mentions légales</a></div>
 </nav>
 <div class="scrim" id="scrim" hidden></div>
 
@@ -279,7 +339,11 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 <!-- ===== Réglages ===== -->
 <div class="view" id="v-reglages" hidden>
 <div class="wrap">
- <div class="vhead"><h1>Véhicules et réglages</h1><p>Vos véhicules, les informations de l'état imprimé et la sauvegarde de vos données.</p></div>
+ <div class="vhead"><h1>Véhicules et réglages</h1><p>Votre compte, vos véhicules, les informations de l'état imprimé et la sauvegarde de vos données.</p></div>
+ <section>
+  <h2>Mon compte</h2>
+  <div class="acct" id="acct"></div>
+ </section>
  <section>
   <div class="secthead"><h2>Vos véhicules</h2><button type="button" id="bAddVeh">Ajouter un véhicule</button></div>
   <div class="veh" id="vehList"></div>
@@ -294,9 +358,34 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
  </section>
  <section>
   <h2>Sauvegarde</h2>
-  <p class="note">Vos données restent dans ce navigateur, sur cet appareil : elles ne sont envoyées à aucun serveur. Téléchargez une sauvegarde de temps en temps, ou pour transférer vos trajets vers un autre appareil.</p>
+  <p class="note" id="saveNote"></p>
   <div class="tools"><button type="button" id="bExportJson">Télécharger une sauvegarde</button><button type="button" id="bImport">Restaurer une sauvegarde</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
  </section>
+</div>
+</div>
+
+<div class="view" id="v-confidentialite" hidden>
+<div class="wrap">
+ <div class="vhead"><h1>Confidentialité et mentions légales</h1><p>Ce que deviennent vos données, et qui édite ce site.</p></div>
+ <div class="doc">
+  <div class="key">Vos trajets ne sont visibles que par vous. Ils ne sont ni revendus, ni utilisés à d'autres fins que le fonctionnement du service.</div>
+  <h3>Éditeur du site</h3>
+  <p><span class="todo">Nom de l'éditeur ou de la société, forme juridique, SIREN</span><br><span class="todo">Adresse</span><br>Contact : <span class="todo">adresse e-mail de contact</span><br>Directeur de la publication : <span class="todo">nom</span></p>
+  <h3>Hébergement</h3>
+  <p>Site : GitHub Pages, GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.<br>Comptes et données : Supabase Inc., serveurs situés dans l'Union européenne.</p>
+  <h3>Données collectées</h3>
+  <ul>
+   <li><b>Avec un compte</b> : votre adresse e-mail, votre mot de passe (stocké chiffré, nous n'y avons pas accès) et les informations que vous saisissez (trajets, adresses, clients, motifs, véhicules, nom et entreprise pour l'état imprimé).</li>
+   <li><b>Sans compte</b> : ces informations restent uniquement dans le navigateur de votre appareil.</li>
+   <li>Les adresses que vous tapez sont envoyées à la Géoplateforme de l'IGN (service public) pour trouver l'adresse et calculer l'itinéraire, sans lien avec votre identité.</li>
+  </ul>
+  <h3>Pourquoi et combien de temps</h3>
+  <p>Ces données servent uniquement à fournir le service : calculer, enregistrer et retrouver vos déplacements sur vos appareils. Elles sont conservées tant que votre compte existe et supprimées à sa suppression.</p>
+  <h3>Vos droits</h3>
+  <p>Vous pouvez à tout moment consulter, corriger, télécharger (« Télécharger une sauvegarde ») ou supprimer vos données (« Supprimer mes données en ligne », dans Véhicules et réglages). Pour supprimer votre compte ou exercer vos autres droits (RGPD), écrivez à <span class="todo">adresse e-mail de contact</span>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+  <h3>Cookies</h3>
+  <p>Aucun cookie publicitaire ni de mesure d'audience. Le site utilise uniquement le stockage de votre navigateur pour fonctionner (session de connexion, trajets en cache).</p>
+ </div>
 </div>
 </div>
 
@@ -306,6 +395,7 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastBtn">Annuler</button></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -321,7 +411,7 @@ const frDate=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR');
 const NOCLIENT='Sans client';
 
 /* ---------- Navigation ---------- */
-const VIEWS=['calcul','recap','reglementation','reglages'];
+const VIEWS=['calcul','recap','reglementation','reglages','confidentialite'];
 let map;
 function route(){
  const h=location.hash.slice(1);let v=VIEWS.includes(h)?h:null;
@@ -356,12 +446,18 @@ function annual(v,d){const {lim,r}=coefs(v);return d<=lim[0]?d*r[0]:d<=lim[1]?d*
 const rate=v=>coefs(v).r[0];
 
 /* ---------- État ---------- */
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.trips))S={trips:[],vehicles:[],places:[],profile:{},lastFrom:null};
-if(!S.vehicles.length)S.vehicles=[{id:uid(),name:'Ma voiture',type:'voiture',cv:5,elec:false}];
-S.places=S.places||[];S.profile=S.profile||{};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){flash('Impossible d’enregistrer dans ce navigateur. Téléchargez une sauvegarde.')}}
+function norm(d){
+ if(!d||!Array.isArray(d.trips))d={trips:[],vehicles:[],places:[],profile:{},lastFrom:null};
+ if(!Array.isArray(d.vehicles)||!d.vehicles.length)d.vehicles=[{id:uid(),name:'Ma voiture',type:'voiture',cv:5,elec:false}];
+ d.places=d.places||[];d.profile=d.profile||{};return d;
+}
+const readLS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let S=norm(null),mode=null,user=null,storeKey=KEY,pushT=null,pushing=false,dirty=false;
+function save(){
+ S._ts=Date.now();
+ try{localStorage.setItem(storeKey,JSON.stringify(S))}catch(e){flash('Impossible d’enregistrer dans ce navigateur. Téléchargez une sauvegarde.')}
+ if(mode==='cloud'){dirty=true;setSync('Enregistrement…');clearTimeout(pushT);pushT=setTimeout(push,700)}
+}
 const vehById=id=>S.vehicles.find(v=>v.id===id)||S.vehicles[0];
 const vehLabel=v=>`${v.name} · ${(CV_OPTS[v.type]||CV_OPTS.voiture).find(o=>o[0]==v.cv)?.[1]||''}${v.elec?' · électrique':''}`;
 const clientOf=t=>(t.client||'').trim()||NOCLIENT;
@@ -598,9 +694,142 @@ function renderAll(){
  const y=new Date().getFullYear(),tk=S.trips.filter(t=>t.date.startsWith(y)).reduce((s,t)=>s+t.km,0);
  $('barInfo').textContent=`${km(tk)} km en ${y}`;
 }
-$('pName').value=S.profile.pName||'';$('pCo').value=S.profile.pCo||'';
 $('date').value=today();
-renderAll();resetForm();route();
+function boot(d){
+ S=norm(d);lastDeleted=null;
+ $('pName').value=S.profile.pName||'';$('pCo').value=S.profile.pCo||'';
+ $('fYear').dataset.init='';$('fClient').value='';
+ renderAll();resetForm();renderAcct();
+ if(map)map.setView([46.6,2.4],6),layer.clearLayers();
+}
+
+/* ---------- Comptes (Supabase) ---------- */
+const SB_URL='https://zukbjcqkcqmleipkilci.supabase.co',SB_KEY='sb_publishable_HIjEDl35G_OhBHcr0E72GQ_ib7oZw30';
+const SITE=location.origin+location.pathname;
+let sb=null;
+try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}})}catch(e){sb=null}
+function setSync(t){$('sync').textContent=mode==='cloud'?t:''}
+async function push(){
+ if(mode!=='cloud'||!user||pushing)return;pushing=true;dirty=false;
+ const snap=JSON.parse(JSON.stringify(S));
+ const {error}=await sb.from('user_data').upsert({user_id:user.id,data:snap,updated_at:new Date(snap._ts||Date.now()).toISOString()});
+ pushing=false;
+ if(error){dirty=true;setSync('Non enregistré en ligne, nouvel essai…');clearTimeout(pushT);pushT=setTimeout(push,15000);return}
+ if(dirty){push();return}
+ setSync('Enregistré en ligne ✓');
+}
+addEventListener('online',()=>{if(dirty)push()});
+addEventListener('beforeunload',e=>{if(mode==='cloud'&&dirty){e.preventDefault();e.returnValue=''}});
+
+function ask(title,text,yes,no){return new Promise(res=>{$('mTitle').textContent=title;$('mText').textContent=text;$('mYes').textContent=yes;$('mNo').textContent=no;$('modal').hidden=false;$('mYes').focus();
+ const done=v=>{$('modal').hidden=true;$('mYes').onclick=$('mNo').onclick=null;res(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false)})}
+
+let entering=null;
+async function enterCloud(u){
+ if(user&&user.id===u.id&&mode==='cloud')return;
+ if(entering===u.id)return;entering=u.id;
+ mode='cloud';user=u;storeKey='ik.u.'+u.id;
+ try{localStorage.setItem('ik.mode','cloud')}catch(e){}
+ const cache=readLS(storeKey);boot(cache);hideGate();setSync('Chargement…');
+ const {data,error}=await sb.from('user_data').select('data,updated_at').eq('user_id',u.id).maybeSingle();
+ entering=null;
+ if(error){setSync('Hors ligne : les modifications seront envoyées plus tard');return}
+ if(data&&data.data){
+  const remoteTs=Date.parse(data.updated_at)||0;
+  if(!cache||!cache._ts||remoteTs>=cache._ts){boot(data.data);try{localStorage.setItem(storeKey,JSON.stringify(S))}catch(e){}setSync('Enregistré en ligne ✓')}
+  else{dirty=true;push()}
+ }else{
+  const loc=norm(readLS(KEY));
+  if(loc.trips.length&&!(cache&&cache.trips&&cache.trips.length)&&await ask('Reprendre vos trajets ?',`${loc.trips.length} trajet${loc.trips.length>1?'s sont enregistrés':' est enregistré'} sur cet appareil sans compte. Voulez-vous les ajouter à votre compte ?`,'Ajouter à mon compte','Non, commencer vide'))boot(loc);
+  save();
+ }
+}
+function enterLocal(){
+ mode='local';user=null;storeKey=KEY;
+ try{localStorage.setItem('ik.mode','local')}catch(e){}
+ boot(readLS(KEY));hideGate();setSync('');
+}
+function renderAcct(){
+ if(mode==='cloud'&&user){
+  $('acct').innerHTML=`<span>Connecté avec <b>${esc(user.email)}</b>. Vos données sont enregistrées en ligne et vous suivent sur tous vos appareils.</span><span class="tools"><button type="button" id="bLogout">Se déconnecter</button><button type="button" class="link" id="bWipe">Supprimer mes données en ligne</button></span>`;
+  $('navAcct').textContent=user.email;
+  $('saveNote').textContent='Vos données sont enregistrées en ligne dans votre compte. Vous pouvez aussi en télécharger une copie.';
+ }else{
+  $('acct').innerHTML=`<span>Vous utilisez l'application <b>sans compte</b> : vos trajets restent uniquement sur cet appareil.</span><span class="tools"><button type="button" class="pri" id="bToSignup">Créer un compte</button><button type="button" id="bToLogin">Se connecter</button></span>`;
+  $('navAcct').textContent='Sans compte';
+  $('saveNote').textContent='Vos données restent dans ce navigateur, sur cet appareil : elles ne sont envoyées à aucun serveur. Téléchargez une sauvegarde de temps en temps, ou pour transférer vos trajets vers un autre appareil.';
+ }
+}
+$('acct').addEventListener('click',async e=>{
+ const id=e.target.id;
+ if(id==='bLogout'){if(dirty)await push();await sb.auth.signOut();try{localStorage.removeItem(storeKey)}catch(_){}user=null;mode=null;try{localStorage.removeItem('ik.mode')}catch(_){}showGate('login')}
+ if(id==='bToSignup'||id==='bToLogin')showGate(id==='bToSignup'?'signup':'login');
+ if(id==='bWipe'&&await ask('Supprimer vos données en ligne ?','Tous vos trajets, véhicules et réglages enregistrés dans votre compte seront effacés définitivement. Pensez à télécharger une sauvegarde avant.','Supprimer définitivement','Annuler')){
+  const {error}=await sb.from('user_data').delete().eq('user_id',user.id);
+  if(error){flash('La suppression a échoué. Réessayez plus tard.');return}
+  try{localStorage.removeItem(storeKey)}catch(_){}
+  boot(null);dirty=false;setSync('');flash('Vos données en ligne ont été supprimées.');
+ }
+});
+
+/* Écran d'accès */
+function showGate(tab='login'){
+ $('gate').hidden=false;$('gMsg').textContent='';$('gMsg').className='msg';
+ document.querySelectorAll('#gate form').forEach(f=>f.hidden=f.dataset.g!==tab);
+ document.querySelectorAll('#gate .tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.g===tab)));
+ $('gate').querySelector('.tabs').hidden=tab==='newpass';
+ $('bLocal').parentElement.hidden=tab==='newpass';
+ if(!sb){$('gMsg').textContent='Le service de comptes est momentanément indisponible. Vous pouvez continuer sans compte.'}
+}
+function hideGate(){$('gate').hidden=true}
+const gMsg=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').className=ok?'ok':'msg'};
+document.querySelectorAll('#gate .tabs button,[data-goto]').forEach(b=>b.addEventListener('click',()=>showGate(b.dataset.g||b.dataset.goto)));
+document.querySelectorAll('[data-close-gate]').forEach(a=>a.addEventListener('click',()=>{hideGate();setTimeout(()=>{const back=document.createElement('button');back.type='button';back.className='acc';back.textContent='Revenir à l’inscription';back.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2500';back.onclick=()=>{back.remove();showGate('signup')};document.body.appendChild(back)},50)}));
+$('bLocal').addEventListener('click',enterLocal);
+const errFr=e=>{const m=(e&&e.message||'').toLowerCase();
+ if(m.includes('invalid login'))return 'E-mail ou mot de passe incorrect.';
+ if(m.includes('not confirmed'))return 'Votre adresse n’est pas encore confirmée : cliquez sur le lien reçu par e-mail.';
+ if(m.includes('already registered')||m.includes('already been registered'))return 'Un compte existe déjà avec cette adresse. Connectez-vous ou utilisez « Mot de passe oublié ».';
+ if(m.includes('password')&&(m.includes('least')||m.includes('short')||m.includes('weak')))return 'Mot de passe trop court ou trop simple (8 caractères minimum).';
+ if(m.includes('rate')||m.includes('too many'))return 'Trop de tentatives ou d’e-mails envoyés. Réessayez dans quelques minutes.';
+ if(m.includes('fetch')||m.includes('network'))return 'Connexion impossible. Vérifiez votre accès à internet.';
+ return 'Une erreur est survenue. Réessayez.'};
+async function busy(form,fn){const b=form.querySelector('button[type=submit]');b.disabled=true;try{await fn()}finally{b.disabled=false}}
+$('gLogin').addEventListener('submit',e=>{e.preventDefault();busy(e.target,async()=>{
+ const {data,error}=await sb.auth.signInWithPassword({email:$('gEmail').value.trim(),password:$('gPass').value});
+ if(error)return gMsg(errFr(error));$('gPass').value='';enterCloud(data.user)})});
+$('gSignup').addEventListener('submit',e=>{e.preventDefault();busy(e.target,async()=>{
+ const {data,error}=await sb.auth.signUp({email:$('sEmail').value.trim(),password:$('sPass').value,options:{emailRedirectTo:SITE}});
+ if(error)return gMsg(errFr(error));$('sPass').value='';
+ if(data.session)return enterCloud(data.user);
+ if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)return gMsg('Un compte existe déjà avec cette adresse. Connectez-vous ou utilisez « Mot de passe oublié ».');
+ gMsg('Compte créé. Ouvrez l’e-mail de confirmation que nous venons de vous envoyer, puis cliquez sur le lien pour accéder à votre espace.',true)})});
+$('gForgot').addEventListener('submit',e=>{e.preventDefault();busy(e.target,async()=>{
+ const {error}=await sb.auth.resetPasswordForEmail($('fEmail').value.trim(),{redirectTo:SITE});
+ if(error)return gMsg(errFr(error));gMsg('Si un compte existe avec cette adresse, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe.',true)})});
+$('gNew').addEventListener('submit',e=>{e.preventDefault();busy(e.target,async()=>{
+ const {data,error}=await sb.auth.updateUser({password:$('nPass').value});
+ if(error)return gMsg(errFr(error));$('nPass').value='';flash('Mot de passe modifié.');user=null;enterCloud(data.user)})});
+
+(async()=>{
+ route();
+ if(!sb){localStorage.getItem('ik.mode')==='local'?enterLocal():showGate();return}
+ let recovery=/type=recovery/.test(location.hash);
+ sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY'){recovery=true;showGate('newpass');return}
+  if(ev==='SIGNED_IN'&&session&&!recovery&&!(user&&user.id===session.user.id))setTimeout(()=>enterCloud(session.user),0);
+ });
+ const {data:{session}}=await sb.auth.getSession();
+ if(/access_token=|error_description=/.test(location.hash)){
+  const err=/error_description=([^&]+)/.exec(location.hash);
+  history.replaceState(null,'',location.pathname+'#calcul');route();
+  if(err&&!session){showGate('login');gMsg('Le lien a expiré ou a déjà été utilisé. Connectez-vous, ou demandez un nouveau lien.');return}
+ }
+ if(recovery){showGate('newpass');return}
+ if(session)enterCloud(session.user);
+ else if(localStorage.getItem('ik.mode')==='local')enterLocal();
+ else showGate('login');
+})();
 const fmt=r=>[`d × ${String(r[0]).replace('.',',')}`,`(d × ${String(r[1]).replace('.',',')}) + ${r[2].toLocaleString('fr-FR')}`,`d × ${String(r[3]).replace('.',',')}`];
 $('barCar').innerHTML=CV_OPTS.voiture.map(([k,l])=>`<tr><td>${l}</td>${fmt(B.voiture.rows[k]).map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
 $('barMoto').innerHTML=[...CV_OPTS.moto.map(([k,l])=>[l,B.moto.rows[k]]),['Cyclomoteur',B.cyclo.rows[0]]].map(([l,r])=>`<tr><td>${l}</td>${fmt(r).map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
