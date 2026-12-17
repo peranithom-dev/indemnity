@@ -168,6 +168,25 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 #sync{font-size:13px;opacity:.85;white-space:nowrap}
 .acct{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;background:var(--soft)}
 .todo{background:var(--acc);color:#111;padding:0 4px}
+/* Favoris, étapes, justificatifs */
+.favs{display:flex;flex-wrap:wrap;gap:8px}
+.favs:empty{display:none}
+.fav{display:inline-flex;align-items:stretch;border:1px solid var(--ink)}
+.fav button{border:0;min-height:40px}
+.fav .go{padding:6px 12px;font-size:15px}.fav .go::before{content:"★ ";color:#c9a800}
+.fav .x{padding:0 10px;color:var(--mute);border-left:1px solid var(--line)}
+.stop{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.stop button{padding:0;font-size:18px}
+details.docs{border:1px solid var(--line);padding:0 14px}
+details.docs summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+.doc-row{display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 44px;gap:10px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}
+.doc-row img,.doc-row .ph{width:64px;height:64px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:12px;color:var(--mute);border:1px solid var(--line)}
+.doc-row button{padding:0}
+.clip{border:0;background:none;padding:0 4px;min-height:32px;color:inherit;text-decoration:underline;font-size:13px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;max-height:60vh;overflow:auto}
+.gal figure{margin:0}.gal img{width:100%;height:auto;border:1px solid var(--line)}.gal figcaption{font-size:13px;color:var(--mute)}
+#pdfDlg>div,#galDlg>div{max-width:640px}
+.sigpad{border:1px dashed var(--ink);background:#fff;touch-action:none;width:100%;height:160px;display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -211,6 +230,16 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
   <div class="alt">Vous préférez essayer d'abord ? <button type="button" class="link" id="bLocal" style="padding:0">Continuer sans compte</button> : vos trajets resteront alors uniquement sur cet appareil.</div>
  </div>
 </div>
+<div class="modal" id="pdfDlg" hidden><div>
+ <h2 style="margin:0">PDF mensuel pour l'expert-comptable</h2>
+ <div class="row"><div><label for="pdfMonth">Mois</label><input type="month" id="pdfMonth"></div><div><label for="pdfCity">Fait à</label><input id="pdfCity" placeholder="Ex. Lyon"></div></div>
+ <div><label>Signature (tracez avec la souris ou le doigt)</label><canvas class="sigpad" id="sig" width="600" height="160"></canvas>
+ <div class="tools" style="margin-top:6px"><button type="button" class="link" id="sigClear" style="padding-left:0">Effacer la signature</button><label class="check" style="font-size:14px;margin-left:auto"><input type="checkbox" id="sigKeep" checked> Mémoriser ma signature</label></div></div>
+ <label class="check" style="font-size:15px"><input type="checkbox" id="pdfPhotos" checked> Joindre les photos des justificatifs</label>
+ <div class="msg" id="pdfMsg"></div>
+ <div class="tools"><button type="button" class="pri" id="pdfGo">Télécharger le PDF</button><button type="button" id="pdfCancel">Annuler</button></div>
+</div></div>
+<div class="modal" id="galDlg" hidden><div><h2 style="margin:0" id="galTitle">Justificatifs</h2><div class="gal" id="gal"></div><div class="tools"><button type="button" id="galClose">Fermer</button></div></div></div>
 <div class="modal" id="modal" hidden><div><h2 id="mTitle" style="margin:0"></h2><p id="mText" style="margin:0"></p><div class="tools"><button type="button" class="pri" id="mYes"></button><button type="button" id="mNo"></button></div></div></div>
 <div class="bar"><button type="button" class="burger" id="bMenu" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false">☰</button><b>Indemnités kilométriques</b><span id="barInfo"></span><span id="sync"></span></div>
 <nav id="nav" aria-label="Menu principal">
@@ -230,6 +259,7 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 <div class="top">
  <form id="f" autocomplete="off">
   <h2 id="formTitle">Nouveau déplacement</h2>
+  <div class="favs" id="favs" aria-label="Trajets favoris"></div>
   <div class="row">
    <div><label for="date">Date</label><input type="date" id="date" required></div>
    <div><label for="vehicle">Véhicule</label><select id="vehicle"></select></div>
@@ -243,6 +273,8 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
    <div class="ac"><label for="from">Adresse de départ</label><input id="from" placeholder="Ex. 12 rue de la République, Lyon" required role="combobox" aria-expanded="false" aria-autocomplete="list"><ul hidden role="listbox"></ul></div>
    <button type="button" id="swap" title="Inverser départ et arrivée" aria-label="Inverser départ et arrivée">⇅</button>
   </div>
+  <div id="stops"></div>
+  <button type="button" class="link" id="bAddStop" style="justify-self:start;padding-left:0">+ Ajouter une étape</button>
   <div class="ac"><label for="to">Adresse d'arrivée</label><input id="to" placeholder="Ex. Zone industrielle, Villefranche-sur-Saône" required role="combobox" aria-expanded="false" aria-autocomplete="list"><ul hidden role="listbox"></ul></div>
   <div class="row">
    <label class="check"><input type="checkbox" id="ar" checked> Aller-retour</label>
@@ -252,7 +284,11 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
    <div><label for="client">Client</label><input id="client" list="clientList" placeholder="Ex. Dupont SA"><datalist id="clientList"></datalist></div>
    <div><label for="motif">Motif</label><input id="motif" placeholder="Ex. Réunion de chantier"></div>
   </div>
-  <div class="tools"><button type="submit" class="pri" id="bCalc">Calculer la distance</button><button type="button" class="acc" id="bSave" disabled>Enregistrer le trajet</button><button type="button" class="link" id="bCancel" hidden>Annuler la modification</button></div>
+  <details class="docs" id="docsBox"><summary>Frais annexes et justificatifs <span id="docsCount" style="margin-left:6px;color:var(--mute);font-weight:400"></span></summary>
+   <div id="docList"></div>
+   <div class="tools" style="padding:10px 0 14px"><button type="button" id="bAddDoc">Ajouter un justificatif (photo)</button><button type="button" class="link" id="bAddFee">Ajouter un frais sans photo</button><input type="file" id="docFile" accept="image/*" capture="environment" hidden></div>
+  </details>
+  <div class="tools"><button type="submit" class="pri" id="bCalc">Calculer la distance</button><button type="button" class="acc" id="bSave" disabled>Enregistrer le trajet</button><button type="button" class="link" id="bFav" disabled>☆ Ajouter aux favoris</button><button type="button" class="link" id="bCancel" hidden>Annuler la modification</button></div>
   <div class="msg" id="msg" role="status"></div>
  </form>
  <div class="mapbox"><div id="map" aria-label="Carte de l'itinéraire"></div>
@@ -286,7 +322,7 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
  </section>
  <section>
   <div class="print-only" id="printHead"></div>
-  <div class="secthead"><h2>Historique</h2><div class="tools"><button type="button" id="bCsv">Exporter en CSV (Excel)</button><button type="button" id="bPrint">Imprimer l'état</button></div></div>
+  <div class="secthead"><h2>Historique</h2><div class="tools"><button type="button" id="bCsv">Exporter en CSV (Excel)</button><button type="button" class="acc" id="bPdf">PDF mensuel signé</button><button type="button" id="bPrint">Imprimer l'état</button></div></div>
   <div class="filters">
    <select id="fYear" aria-label="Filtrer par année"></select>
    <select id="fMonth" aria-label="Filtrer par mois"></select>
@@ -472,7 +508,7 @@ const rate=v=>coefs(v).r[0];
 function norm(d){
  if(!d||!Array.isArray(d.trips))d={trips:[],vehicles:[],places:[],profile:{},lastFrom:null};
  if(!Array.isArray(d.vehicles)||!d.vehicles.length)d.vehicles=[{id:uid(),name:'Ma voiture',type:'voiture',cv:5,elec:false}];
- d.places=d.places||[];d.profile=d.profile||{};return d;
+ d.places=d.places||[];d.profile=d.profile||{};d.favs=d.favs||[];return d;
 }
 const readLS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 let S=norm(null),mode=null,user=null,storeKey=KEY,pushT=null,pushing=false,dirty=false;
@@ -493,12 +529,13 @@ try{
  L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{maxZoom:19,attribution:'© IGN Géoplateforme'}).addTo(map);
  layer=L.layerGroup().addTo(map);
 }catch(e){map=null;$('map').innerHTML='<p style="padding:20px">Carte indisponible (connexion internet nécessaire).</p>'}
-function drawRoute(a,b,geom){
+function drawRoute(a,b,geom,stops){
  if(!map)return;layer.clearLayers();
  if(geom)L.geoJSON(geom,{style:{color:'#111',weight:5,opacity:.85}}).addTo(layer);
  L.circleMarker([a[1],a[0]],{radius:9,color:'#111',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('Départ').addTo(layer);
  L.circleMarker([b[1],b[0]],{radius:9,color:'#111',weight:3,fillColor:'#ffe600',fillOpacity:1}).bindTooltip('Arrivée').addTo(layer);
- const bb=L.latLngBounds([[a[1],a[0]],[b[1],b[0]]]);if(geom)L.geoJSON(geom).getLayers().forEach(l=>bb.extend(l.getBounds()));
+ (stops||[]).forEach((x,i)=>L.circleMarker([x.coord[1],x.coord[0]],{radius:7,color:'#111',weight:3,fillColor:'#999',fillOpacity:1}).bindTooltip('Étape '+(i+1)).addTo(layer));
+ const bb=L.latLngBounds([[a[1],a[0]],[b[1],b[0]],...(stops||[]).map(x=>[x.coord[1],x.coord[0]])]);if(geom)L.geoJSON(geom).getLayers().forEach(l=>bb.extend(l.getBounds()));
  map.fitBounds(bb,{padding:[30,30],paddingBottomRight:[30,130]});
 }
 
@@ -535,62 +572,153 @@ function setupAc(input){
 setupAc($('from'));setupAc($('to'));
 
 /* ---------- Calcul ---------- */
-let cur=null,editing=null;
-function invalidate(){cur=null;$('bSave').disabled=true;$('result').hidden=true;}
+let cur=null,editing=null,draftDocs=[];
+function invalidate(){cur=null;$('bSave').disabled=true;$('bFav').disabled=true;$('result').hidden=true;}
 async function resolve(input){
  if(input.dataset.coord)return {label:input.value,coord:JSON.parse(input.dataset.coord)};
  const p=S.places.find(p=>p.label===input.value.trim());if(p)return {label:p.label,coord:p.coord};
  const r=await geocode(input.value.trim(),1,0);if(!r.length)throw new Error('Adresse introuvable : '+input.value);
  input.value=r[0].label;input.dataset.coord=JSON.stringify(r[0].coord);return r[0];
 }
-async function itin(a,b,opt){
- const u=`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=${opt}&start=${a[0]},${a[1]}&end=${b[0]},${b[1]}&distanceUnit=kilometer&timeUnit=minute&geometryFormat=geojson&getSteps=false`;
+async function itin(pts,opt){
+ const a=pts[0],b=pts[pts.length-1],mid=pts.slice(1,-1);
+ const u=`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=${opt}&start=${a[0]},${a[1]}&end=${b[0]},${b[1]}${mid.length?'&intermediates='+mid.map(c=>c[0]+','+c[1]).join('|'):''}&distanceUnit=kilometer&timeUnit=minute&geometryFormat=geojson&getSteps=false`;
  try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(typeof j.distance!=='number')throw 0;return {km:j.distance,min:j.duration,geom:j.geometry}}
  catch(e){
-  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=full&geometries=geojson`);
-  const j=await r.json();if(!j.routes?.length)throw new Error('Aucun itinéraire routier trouvé entre ces deux adresses.');
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(c=>c[0]+','+c[1]).join(';')}?overview=full&geometries=geojson`);
+  const j=await r.json();if(!j.routes?.length)throw new Error('Aucun itinéraire routier trouvé entre ces adresses.');
   return {km:j.routes[0].distance/1000,min:j.routes[0].duration/60,geom:j.routes[0].geometry};
  }
 }
+const r1=x=>Math.round(x*10)/10;
+const tripKm=(oneWay,ar,nStops,retKm)=>r1(oneWay+(ar?(nStops?(retKm||0):oneWay):0));
+const fees=t=>(t.docs||[]).reduce((s,d)=>s+(+d.amount||0),0);
 function showResult(){
  if(!cur)return;
- const total=cur.oneWay*($('ar').checked?2:1);
- $('rKm').innerHTML=`${esc(km(total))} <small>km${$('ar').checked?' aller-retour':''}</small>`;
+ const ar=$('ar').checked,n=(cur.stops||[]).length,total=tripKm(cur.oneWay,ar,n,cur.retKm);
+ $('rKm').innerHTML=`${esc(km(total))} <small>km${ar?(n?' avec retour':' aller-retour'):''}${n?` · ${n} étape${n>1?'s':''}`:''}</small>`;
  const m=Math.round(cur.min||0);$('rDur').textContent=m?(m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`):'–';
  $('rEur').textContent=eur(total*rate(vehById($('vehicle').value)));
- $('result').hidden=false;$('bSave').disabled=false;
+ $('result').hidden=false;$('bSave').disabled=false;$('bFav').disabled=false;
 }
+/* Étapes */
+function addStop(label,coord){
+ const d=document.createElement('div');d.className='stop';
+ const n=$('stops').children.length+1;
+ d.innerHTML=`<div class="ac"><label>Étape ${n}</label><input class="stopIn" placeholder="Adresse de l'étape" role="combobox" aria-expanded="false" aria-autocomplete="list"><ul hidden role="listbox"></ul></div><button type="button" aria-label="Retirer cette étape" title="Retirer cette étape">✕</button>`;
+ const inp=d.querySelector('input');if(label){inp.value=label;if(coord)inp.dataset.coord=JSON.stringify(coord)}
+ d.querySelector('button').addEventListener('click',()=>{d.remove();renumber();invalidate()});
+ $('stops').appendChild(d);setupAc(inp);if(!label)inp.focus();invalidate();
+}
+function renumber(){[...$('stops').children].forEach((d,i)=>d.querySelector('label').textContent=`Étape ${i+1}`)}
+function setStops(list){$('stops').innerHTML='';(list||[]).forEach(x=>addStop(x.label,x.coord))}
+$('bAddStop').addEventListener('click',()=>addStop());
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();$('msg').textContent='';document.querySelectorAll('.ac ul').forEach(u=>u.hidden=true);
+ const stopIns=[...document.querySelectorAll('.stopIn')].filter(i=>i.value.trim());
  if(!$('from').value.trim()||!$('to').value.trim()){$('msg').textContent='Renseignez les deux adresses.';return}
  $('bCalc').disabled=true;$('bCalc').textContent='Calcul en cours…';
  try{
-  const a=await resolve($('from')),b=await resolve($('to'));
-  const r=await itin(a.coord,b.coord,$('opt').value);
-  cur={from:a.label,to:b.label,fromC:a.coord,toC:b.coord,oneWay:Math.round(r.km*10)/10,routeKm:Math.round(r.km*10)/10,min:r.min};
-  $('kmEdit').value=cur.oneWay;drawRoute(a.coord,b.coord,r.geom);showResult();
+  const a=await resolve($('from')),stops=[];for(const i of stopIns)stops.push(await resolve(i));const b=await resolve($('to'));
+  const r=await itin([a.coord,...stops.map(x=>x.coord),b.coord],$('opt').value);
+  let retKm=0;if(stops.length){const back=await itin([b.coord,a.coord],$('opt').value);retKm=r1(back.km)}
+  cur={from:a.label,to:b.label,fromC:a.coord,toC:b.coord,stops:stops.map(x=>({label:x.label,coord:x.coord})),oneWay:r1(r.km),routeKm:r1(r.km),retKm,min:r.min};
+  $('kmEdit').value=cur.oneWay;drawRoute(a.coord,b.coord,r.geom,cur.stops);showResult();
  }catch(err){$('msg').textContent=err.message&&err.message.length>3&&!/fetch/i.test(err.message)?err.message:'Le calcul a échoué. Vérifiez votre connexion internet puis réessayez.'}
  finally{$('bCalc').disabled=false;$('bCalc').textContent='Calculer la distance'}
 });
 $('kmEdit').addEventListener('input',()=>{if(!cur)return;const v=parseFloat($('kmEdit').value);if(v>=0){cur.oneWay=v;showResult()}});
-$('ar').addEventListener('change',showResult);$('vehicle').addEventListener('change',showResult);
+$('ar').addEventListener('change',()=>{if(cur&&cur.stops&&cur.stops.length&&$('ar').checked&&!cur.retKm)$('f').requestSubmit();else showResult()});
+$('vehicle').addEventListener('change',showResult);
 $('opt').addEventListener('change',()=>{if(cur)$('f').requestSubmit()});
 $('swap').addEventListener('click',()=>{const f=$('from'),t=$('to');[f.value,t.value]=[t.value,f.value];const c=f.dataset.coord;if(t.dataset.coord)f.dataset.coord=t.dataset.coord;else delete f.dataset.coord;if(c)t.dataset.coord=c;else delete t.dataset.coord;invalidate()});
+
+/* Favoris */
+function renderFavs(){
+ const fs=S.favs||[];
+ $('favs').innerHTML=fs.map(f=>`<span class="fav"><button type="button" class="go" data-fav="${esc(f.id)}" title="${esc(f.from+' → '+f.to)}">${esc(f.name)}</button><button type="button" class="x" data-unfav="${esc(f.id)}" aria-label="Retirer le favori ${esc(f.name)}">✕</button></span>`).join('');
+}
+$('bFav').addEventListener('click',()=>{
+ if(!cur)return;
+ const city=l=>(l.match(/\d{5}\s+(.+)$/)||[,l])[1];
+ const name=($('client').value.trim()||city(cur.to))+(cur.stops.length?` (+${cur.stops.length} étape${cur.stops.length>1?'s':''})`:'');
+ S.favs=S.favs||[];
+ S.favs.push({id:uid(),name,from:cur.from,fromC:cur.fromC,to:cur.to,toC:cur.toC,stops:cur.stops,ar:$('ar').checked,client:$('client').value.trim(),motif:$('motif').value.trim(),vehicleId:$('vehicle').value});
+ save();renderFavs();flash(`Favori « ${name} » ajouté.`);
+});
+$('favs').addEventListener('click',e=>{
+ const g=e.target.closest('[data-fav]'),x=e.target.closest('[data-unfav]');
+ if(x){S.favs=S.favs.filter(f=>f.id!==x.dataset.unfav);save();renderFavs();return}
+ if(!g)return;const f=S.favs.find(v=>v.id===g.dataset.fav);if(!f)return;
+ $('from').value=f.from;$('from').dataset.coord=JSON.stringify(f.fromC);$('to').value=f.to;$('to').dataset.coord=JSON.stringify(f.toC);
+ setStops(f.stops);$('ar').checked=f.ar;$('client').value=f.client||'';$('motif').value=f.motif||'';
+ if(f.vehicleId&&S.vehicles.some(v=>v.id===f.vehicleId)){$('vehicle').value=f.vehicleId;syncQuick()}
+ $('f').requestSubmit();
+});
+
+/* Justificatifs : photos (IndexedDB + stockage en ligne) */
+const KINDS=[['peage','Péage'],['parking','Parking'],['carburant','Carburant'],['autre','Autre']];
+let idbP=null;
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('ik-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const d=await idb();return new Promise(res=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}
+async function compress(file){
+ const bmp=await createImageBitmap(file).catch(()=>null);
+ const img=bmp||await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+ const w=img.width,h=img.height,k=Math.min(1,1600/Math.max(w,h));
+ const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return new Promise(res=>c.toBlob(res,'image/jpeg',.72));
+}
+async function photoBlob(d){
+ let b=await idbGet(d.id).catch(()=>null);
+ if(!b&&d.path&&mode==='cloud'&&sb){const {data}=await sb.storage.from('justificatifs').download(d.path);if(data){b=data;idbPut(d.id,b).catch(()=>{})}}
+ return b;
+}
+async function uploadPhotos(){
+ if(mode!=='cloud'||!user||!sb)return;
+ let changed=false;
+ for(const t of S.trips)for(const d of (t.docs||[]))if(d.photo&&!d.path){
+  const b=await idbGet(d.id).catch(()=>null);if(!b)continue;
+  const path=`${user.id}/${d.id}.jpg`;
+  const {error}=await sb.storage.from('justificatifs').upload(path,b,{upsert:true,contentType:'image/jpeg'});
+  if(!error){d.path=path;changed=true}
+ }
+ if(changed)save();
+}
+function renderDocs(){
+ $('docsCount').textContent=draftDocs.length?`(${draftDocs.length} · ${eur(draftDocs.reduce((s,d)=>s+(+d.amount||0),0))})`:'';
+ $('docList').innerHTML=draftDocs.map((d,i)=>`<div class="doc-row" data-i="${i}">${d.photo?`<img alt="Justificatif" data-thumb="${esc(d.id)}">`:'<span class="ph">Sans photo</span>'}
+  <div><label>Type</label><select data-dk="kind">${KINDS.map(([k,l])=>`<option value="${k}"${d.kind===k?' selected':''}>${l}</option>`).join('')}</select></div>
+  <div><label>Montant (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-dk="amount" value="${esc(d.amount??'')}"></div>
+  <button type="button" data-dk="rm" aria-label="Retirer ce justificatif">✕</button></div>`).join('');
+ $('docList').querySelectorAll('[data-thumb]').forEach(async im=>{const d=draftDocs.find(x=>x.id===im.dataset.thumb);const b=d&&await photoBlob(d);if(b)im.src=URL.createObjectURL(b)});
+}
+$('docList').addEventListener('input',e=>{const row=e.target.closest('.doc-row');if(!row)return;const d=draftDocs[+row.dataset.i],k=e.target.dataset.dk;if(k==='amount')d.amount=parseFloat(String(e.target.value).replace(',','.'))||0;if(k==='kind')d.kind=e.target.value;$('docsCount').textContent=`(${draftDocs.length} · ${eur(draftDocs.reduce((s,x)=>s+(+x.amount||0),0))})`});
+$('docList').addEventListener('change',e=>{if(e.target.dataset.dk==='kind'){const row=e.target.closest('.doc-row');draftDocs[+row.dataset.i].kind=e.target.value}});
+$('docList').addEventListener('click',e=>{if(e.target.dataset.dk==='rm'){draftDocs.splice(+e.target.closest('.doc-row').dataset.i,1);renderDocs()}});
+$('bAddDoc').addEventListener('click',()=>$('docFile').click());
+$('bAddFee').addEventListener('click',()=>{draftDocs.push({id:uid(),kind:'peage',amount:0,photo:false});renderDocs()});
+$('docFile').addEventListener('change',async()=>{
+ const f=$('docFile').files[0];$('docFile').value='';if(!f)return;
+ try{const b=await compress(f);const id=uid();await idbPut(id,b);draftDocs.push({id,kind:'peage',amount:0,photo:true});renderDocs();$('docsBox').open=true}
+ catch(e){flash('Impossible de lire cette image.')}
+});
 
 function remember(label,coord){S.places=[{label,coord},...S.places.filter(p=>p.label!==label)].slice(0,30)}
 $('bSave').addEventListener('click',()=>{
  if(!cur)return;
  const prev=editing&&S.trips.find(x=>x.id===editing);
- const t={id:editing||uid(),date:$('date').value||today(),from:cur.from,to:cur.to,fromC:cur.fromC,toC:cur.toC,oneWay:cur.oneWay,routeKm:cur.routeKm,ar:$('ar').checked,client:$('client').value.trim(),motif:$('motif').value.trim(),vehicleId:$('vehicle').value,createdAt:prev?.createdAt||Date.now()};
- t.km=Math.round(t.oneWay*(t.ar?2:1)*10)/10;
+ const t={id:editing||uid(),date:$('date').value||today(),from:cur.from,to:cur.to,fromC:cur.fromC,toC:cur.toC,stops:cur.stops||[],oneWay:cur.oneWay,routeKm:cur.routeKm,retKm:cur.retKm||0,ar:$('ar').checked,client:$('client').value.trim(),motif:$('motif').value.trim(),vehicleId:$('vehicle').value,docs:draftDocs.map(d=>({...d,amount:+d.amount||0})),createdAt:prev?.createdAt||Date.now()};
+ t.km=tripKm(t.oneWay,t.ar,t.stops.length,t.retKm);
  if(editing)S.trips=S.trips.map(x=>x.id===editing?t:x);else S.trips.push(t);
- remember(cur.from,cur.fromC);remember(cur.to,cur.toC);S.lastFrom={label:cur.from,coord:cur.fromC};
+ remember(cur.from,cur.fromC);remember(cur.to,cur.toC);t.stops.forEach(x=>remember(x.label,x.coord));S.lastFrom={label:cur.from,coord:cur.fromC};
  save();flash(editing?'Déplacement modifié.':'Déplacement enregistré.');
- resetForm();renderAll();
+ resetForm();renderAll();uploadPhotos();
 });
 function resetForm(){
  editing=null;$('formTitle').textContent='Nouveau déplacement';$('bCancel').hidden=true;$('bSave').textContent='Enregistrer le trajet';
- $('to').value='';delete $('to').dataset.coord;$('motif').value='';$('client').value='';
+ $('to').value='';delete $('to').dataset.coord;$('motif').value='';$('client').value='';$('stops').innerHTML='';
+ draftDocs=[];renderDocs();$('docsBox').open=false;
  if(S.lastFrom){$('from').value=S.lastFrom.label;$('from').dataset.coord=JSON.stringify(S.lastFrom.coord)}
  invalidate();
 }
@@ -598,9 +726,10 @@ $('bCancel').addEventListener('click',()=>{$('date').value=today();resetForm()})
 function editTrip(id){
  const t=S.trips.find(x=>x.id===id);if(!t)return;
  location.hash='calcul';editing=id;
- $('date').value=t.date;$('vehicle').value=t.vehicleId;$('from').value=t.from;$('from').dataset.coord=JSON.stringify(t.fromC);$('to').value=t.to;$('to').dataset.coord=JSON.stringify(t.toC);$('ar').checked=t.ar;$('motif').value=t.motif||'';$('client').value=t.client||'';
- cur={from:t.from,to:t.to,fromC:t.fromC,toC:t.toC,oneWay:t.oneWay,routeKm:t.routeKm,min:0};$('kmEdit').value=t.oneWay;showResult();
- setTimeout(()=>drawRoute(t.fromC,t.toC,null),80);
+ $('date').value=t.date;$('vehicle').value=t.vehicleId;syncQuick();$('from').value=t.from;$('from').dataset.coord=JSON.stringify(t.fromC);$('to').value=t.to;$('to').dataset.coord=JSON.stringify(t.toC);$('ar').checked=t.ar;$('motif').value=t.motif||'';$('client').value=t.client||'';
+ setStops(t.stops);draftDocs=(t.docs||[]).map(d=>({...d}));renderDocs();$('docsBox').open=draftDocs.length>0;
+ cur={from:t.from,to:t.to,fromC:t.fromC,toC:t.toC,stops:t.stops||[],oneWay:t.oneWay,routeKm:t.routeKm,retKm:t.retKm||0,min:0};$('kmEdit').value=t.oneWay;showResult();
+ setTimeout(()=>drawRoute(t.fromC,t.toC,null,t.stops),80);
  $('formTitle').textContent='Modifier le déplacement';$('bSave').textContent='Enregistrer la modification';$('bCancel').hidden=false;
 }
 
@@ -612,16 +741,17 @@ const years=()=>{const s=new Set(S.trips.map(t=>+t.date.slice(0,4)));s.add(new D
 function fillSelect(el,opts,val){el.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');if(val!=null&&[...el.options].some(o=>o.value==val))el.value=val}
 function filtered(){
  const y=$('fYear').value,m=$('fMonth').value,q=$('fText').value.trim().toLowerCase(),v=$('fVeh').value,c=$('fClient').value;
- return S.trips.filter(t=>(!y||t.date.startsWith(y))&&(!m||t.date.slice(5,7)===m)&&(!v||t.vehicleId===v)&&(!c||clientOf(t)===c)&&(!q||[t.from,t.to,t.motif,t.client].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+ return S.trips.filter(t=>(!y||t.date.startsWith(y))&&(!m||t.date.slice(5,7)===m)&&(!v||t.vehicleId===v)&&(!c||clientOf(t)===c)&&(!q||[t.from,t.to,t.motif,t.client,...(t.stops||[]).map(x=>x.label)].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
 }
 const actions=t=>`<button type="button" class="link" data-edit="${esc(t.id)}">Modifier</button><button type="button" class="link" data-del="${esc(t.id)}">Supprimer</button>`;
 function renderHist(){
  const list=filtered();
  if(!list.length){$('hist').innerHTML=`<div class="empty">${S.trips.length?'Aucun déplacement ne correspond à ces filtres.':'Aucun déplacement pour l’instant. Saisissez votre premier trajet dans « Calcul des indemnités ».'}</div>`;return}
- let tk=0,te=0;
+ let tk=0,te=0,tf=0;
  const rows=list.map(t=>{const v=vehById(t.vehicleId),e=t.km*rate(v);tk+=t.km;te+=e;
-  return `<tr><td>${frDate(t.date)}</td><td>${esc(t.from)}<small>→ ${esc(t.to)}${t.ar?' (aller-retour)':''}</small></td><td>${esc(t.client)}<small>${esc(t.motif)}</small></td><td>${esc(v.name)}</td><td class="n">${km(t.km)} km</td><td class="n">${eur(e)}</td><td class="act">${actions(t)}</td></tr>`}).join('');
- $('hist').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Trajet</th><th>Client et motif</th><th>Véhicule</th><th class="n">Distance</th><th class="n">Estimation</th><th class="act"></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4">${list.length} déplacement${list.length>1?'s':''}</td><td class="n">${km(tk)} km</td><td class="n">${eur(te)}</td><td class="act"></td></tr></tfoot></table>`;
+  const fe=fees(t),nd=(t.docs||[]).filter(d=>d.photo).length;tf+=fe;
+  return `<tr><td>${frDate(t.date)}</td><td>${esc(t.from)}${(t.stops||[]).map(x=>`<small>• ${esc(x.label)}</small>`).join('')}<small>→ ${esc(t.to)}${t.ar?((t.stops||[]).length?' (avec retour)':' (aller-retour)'):''}</small></td><td>${esc(t.client)}<small>${esc(t.motif)}</small></td><td>${esc(v.name)}</td><td class="n">${km(t.km)} km</td><td class="n">${eur(e)}${fe?`<small>+ ${eur(fe)} de frais</small>`:''}${nd?`<button type="button" class="clip" data-gal="${esc(t.id)}">${nd} justificatif${nd>1?'s':''}</button>`:''}</td><td class="act">${actions(t)}</td></tr>`}).join('');
+ $('hist').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Trajet</th><th>Client et motif</th><th>Véhicule</th><th class="n">Distance</th><th class="n">Estimation</th><th class="act"></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4">${list.length} déplacement${list.length>1?'s':''}</td><td class="n">${km(tk)} km</td><td class="n">${eur(te)}${tf?`<small>+ ${eur(tf)} de frais</small>`:''}</td><td class="act"></td></tr></tfoot></table>`;
 }
 function renderRecent(){
  const list=S.trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,5);
@@ -692,8 +822,8 @@ const periodName=()=>{const y=$('fYear').value,m=$('fMonth').value,c=$('fClient'
 $('bCsv').addEventListener('click',()=>{
  const list=filtered().slice().reverse();if(!list.length){flash('Aucun déplacement à exporter.');return}
  const c=s=>`"${String(s??'').replace(/"/g,'""')}"`,n=x=>x.toFixed(2).replace('.',',');
- const lines=[['Date','Départ','Arrivée','Aller-retour','Client','Motif','Véhicule','Puissance','Électrique','Distance (km)','Taux (€/km)','Estimation (€)'].map(c).join(';'),
-  ...list.map(t=>{const v=vehById(t.vehicleId),r=rate(v);return [frDate(t.date),t.from,t.to,t.ar?'oui':'non',t.client,t.motif,v.name,(CV_OPTS[v.type].find(o=>o[0]==v.cv)||[])[1],v.elec?'oui':'non'].map(c).concat([n(t.km),String(r).replace('.',','),n(t.km*r)]).join(';')})];
+ const lines=[['Date','Départ','Étapes','Arrivée','Aller-retour','Client','Motif','Véhicule','Puissance','Électrique','Distance (km)','Taux (€/km)','Estimation (€)','Frais annexes (€)'].map(c).join(';'),
+  ...list.map(t=>{const v=vehById(t.vehicleId),r=rate(v);return [frDate(t.date),t.from,(t.stops||[]).map(x=>x.label).join(' | '),t.to,t.ar?'oui':'non',t.client,t.motif,v.name,(CV_OPTS[v.type].find(o=>o[0]==v.cv)||[])[1],v.elec?'oui':'non'].map(c).concat([n(t.km),String(r).replace('.',','),n(t.km*r),n(fees(t))]).join(';')})];
  download(`indemnites-kilometriques-${periodName().replace(/[\s·]+/g,'-')}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
 });
 $('bPrint').addEventListener('click',()=>{
@@ -722,7 +852,7 @@ function renderAll(){
  const cl=clients();
  fillSelect($('fClient'),[['','Tous les clients'],...cl.map(c=>[c,c]),...(S.trips.some(t=>!(t.client||'').trim())?[[NOCLIENT,NOCLIENT]]:[])],$('fClient').value);
  $('clientList').innerHTML=cl.map(c=>`<option value="${esc(c)}">`).join('');
- renderVeh();renderStats();renderHist();renderRecent();
+ renderVeh();renderStats();renderHist();renderRecent();renderFavs();
  const y=new Date().getFullYear(),tk=S.trips.filter(t=>t.date.startsWith(y)).reduce((s,t)=>s+t.km,0);
  $('barInfo').textContent=`${km(tk)} km en ${y}`;
 }
@@ -742,6 +872,103 @@ $('fonds').addEventListener('click',e=>{const b=e.target.closest('[data-fond]');
  else{document.documentElement.dataset.fond=k;try{localStorage.setItem('ik.fond',k)}catch(_){}}
  renderFonds();});
 renderFonds();
+/* ---------- Galerie des justificatifs ---------- */
+document.addEventListener('click',async e=>{
+ const g=e.target.closest('[data-gal]');if(!g)return;
+ const t=S.trips.find(x=>x.id===g.dataset.gal);if(!t)return;
+ $('galTitle').textContent=`Justificatifs du ${frDate(t.date)}`;$('gal').innerHTML='Chargement…';$('galDlg').hidden=false;
+ const items=[];for(const d of (t.docs||[]).filter(d=>d.photo)){const b=await photoBlob(d);items.push(`<figure>${b?`<img alt="" src="${URL.createObjectURL(b)}">`:'<p class="note">Photo indisponible sur cet appareil.</p>'}<figcaption>${esc((KINDS.find(k=>k[0]===d.kind)||[,'Autre'])[1])} · ${eur(+d.amount||0)}</figcaption></figure>`)}
+ $('gal').innerHTML=items.join('');
+});
+$('galClose').addEventListener('click',()=>$('galDlg').hidden=true);
+
+/* ---------- PDF mensuel signé ---------- */
+const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+async function pdfLibs(){
+ if(!window.jspdf)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js');
+ if(!window.jspdf_autotable_loaded){await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js');window.jspdf_autotable_loaded=1}
+}
+let sigDirty=false;
+function sigSetup(){
+ const c=$('sig'),x=c.getContext('2d');let down=false;
+ const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ x.lineWidth=2.5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+ c.addEventListener('pointerdown',e=>{down=true;c.setPointerCapture(e.pointerId);const [a,b]=pos(e);x.beginPath();x.moveTo(a,b);sigDirty=true});
+ c.addEventListener('pointermove',e=>{if(!down)return;const [a,b]=pos(e);x.lineTo(a,b);x.stroke()});
+ c.addEventListener('pointerup',()=>down=false);c.addEventListener('pointercancel',()=>down=false);
+ $('sigClear').addEventListener('click',()=>{x.clearRect(0,0,c.width,c.height);sigDirty=false;delete S.profile.sig;save()});
+}
+sigSetup();
+$('bPdf').addEventListener('click',()=>{
+ const y=$('fYear').value||String(new Date().getFullYear()),m=$('fMonth').value||String(new Date().getMonth()+1).padStart(2,'0');
+ $('pdfMonth').value=`${y}-${m}`;$('pdfCity').value=S.profile.city||'';$('pdfMsg').textContent='';
+ const c=$('sig'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);sigDirty=false;
+ if(S.profile.sig){const i=new Image();i.onload=()=>{x.drawImage(i,0,0,c.width,c.height);sigDirty=true};i.src=S.profile.sig}
+ $('pdfDlg').hidden=false;
+});
+$('pdfCancel').addEventListener('click',()=>$('pdfDlg').hidden=true);
+const P=s=>String(s??'').replace(/[\u202f\u00a0]/g,' ').replace(/→/g,'>').replace(/[’]/g,"'").replace(/[^\x00-\xff€…–—·]/g,'');
+const pE=n=>P(eur(n)),pK=n=>P(km(n));
+$('pdfGo').addEventListener('click',async()=>{
+ const ym=$('pdfMonth').value;if(!ym){$('pdfMsg').textContent='Choisissez un mois.';return}
+ const list=S.trips.filter(t=>t.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt);
+ if(!list.length){$('pdfMsg').textContent='Aucun trajet sur ce mois.';return}
+ $('pdfGo').disabled=true;$('pdfGo').textContent='Préparation…';
+ try{
+  await pdfLibs();
+  const sigUrl=sigDirty?$('sig').toDataURL('image/png'):null;
+  S.profile.city=$('pdfCity').value.trim();
+  if($('sigKeep').checked&&sigUrl)S.profile.sig=sigUrl;else if(!$('sigKeep').checked)delete S.profile.sig;
+  save();
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+  const AT=(window.jspdf_autotable&&window.jspdf_autotable.autoTable)||window.autoTable||((d,o)=>d.autoTable(o));
+  const [Y,M]=ym.split('-').map(Number),mName=`${MONTHS_L[M-1]} ${Y}`;
+  const W=210,L0=14;
+  doc.setFillColor(17,17,17);doc.rect(0,0,W,24,'F');doc.setFillColor(255,230,0);doc.rect(0,24,W,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(P(`État des frais kilométriques - ${mName}`),L0,15);
+  doc.setTextColor(17);doc.setFont('helvetica','normal');doc.setFontSize(10);
+  const vehs=[...new Set(list.map(t=>t.vehicleId))].map(id=>vehById(id));
+  let y0=34;
+  [[`Bénéficiaire : ${S.profile.pName||'-'}`],[`Entreprise : ${S.profile.pCo||'-'}`],[`Véhicule${vehs.length>1?'s':''} : ${vehs.map(vehLabel).join(' ; ')}`],['Barème kilométrique fiscal publié en 2026 (revenus 2025), taux de la première tranche.']].forEach(([l])=>{doc.text(P(l),L0,y0);y0+=5.5});
+  let tk=0,ti=0,tf=0;
+  const body=list.map(t=>{const v=vehById(t.vehicleId),e=t.km*rate(v),f=fees(t);tk+=t.km;ti+=e;tf+=f;
+   return [frDate(t.date),P(t.from)+(t.stops||[]).map(x=>'\n• '+P(x.label)).join('')+'\n> '+P(t.to)+(t.ar?((t.stops||[]).length?' (avec retour)':' (aller-retour)'):''),P([t.client,t.motif].filter(Boolean).join(' - ')),pK(t.km),pE(e),f?pE(f):'']});
+  AT(doc,{startY:y0+3,head:[['Date','Trajet','Client / motif','Km','Indemnité','Frais annexes']],body,
+   foot:[['','Total du mois','',pK(tk),pE(ti),tf?pE(tf):'']],
+   styles:{font:'helvetica',fontSize:8.5,cellPadding:2,valign:'top'},headStyles:{fillColor:[17,17,17],textColor:255},footStyles:{fillColor:[255,230,0],textColor:17,fontStyle:'bold'},
+   columnStyles:{0:{cellWidth:20},1:{cellWidth:68},2:{cellWidth:40},3:{halign:'right',cellWidth:16},4:{halign:'right',cellWidth:20},5:{halign:'right',cellWidth:20}},margin:{left:L0,right:L0}});
+  let yy=(doc.lastAutoTable?doc.lastAutoTable.finalY:y0+40)+10;
+  if(yy>230){doc.addPage();yy=20}
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(P(`Total à rembourser : ${eur(ti+tf)}`),L0,yy);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text(P(`Dont indemnités kilométriques ${eur(ti)} et frais annexes ${eur(tf)}.`),L0,yy+5.5);
+  const ytd=S.trips.filter(t=>t.date.startsWith(String(Y))&&t.date<=`${ym}-31`).reduce((s,t)=>s+t.km,0);
+  doc.text(P(`Kilomètres cumulés depuis le 1er janvier ${Y} : ${km(ytd)} km. Une régularisation annuelle peut s'appliquer selon le barème.`),L0,yy+10.5,{maxWidth:W-2*L0});
+  yy+=22;
+  doc.setFontSize(10);
+  doc.text(P("Je certifie l'exactitude des déplacements professionnels ci-dessus, effectués avec mon véhicule personnel."),L0,yy,{maxWidth:W-2*L0});
+  doc.text(P(`Fait à ${S.profile.city||'..................'}, le ${new Date().toLocaleDateString('fr-FR')}`),L0,yy+8);
+  doc.text('Signature :',L0,yy+16);
+  if(sigUrl)doc.addImage(sigUrl,'PNG',L0,yy+18,70,70*160/600);
+  if($('pdfPhotos').checked){
+   for(const t of list)for(const d of (t.docs||[]).filter(d=>d.photo)){
+    const b=await photoBlob(d);if(!b)continue;
+    const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+    const dim=await new Promise(r=>{const i=new Image();i.onload=()=>r([i.width,i.height]);i.src=url});
+    doc.addPage();doc.setFontSize(11);doc.setFont('helvetica','bold');
+    doc.text(P(`Justificatif - ${(KINDS.find(k=>k[0]===d.kind)||[,'Autre'])[1]} - ${eur(+d.amount||0)}`),L0,16);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(P(`${frDate(t.date)} : ${t.from} > ${t.to}`),L0,22,{maxWidth:W-2*L0});
+    const mw=W-2*L0,mh=297-40,k=Math.min(mw/dim[0],mh/dim[1]);
+    doc.addImage(url,'JPEG',L0,30,dim[0]*k,dim[1]*k);
+   }
+  }
+  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(P(`Indemnités kilométriques - ${mName} - page ${i}/${pages}`),L0,290)}
+  doc.save(`frais-kilometriques-${ym}.pdf`);
+  $('pdfDlg').hidden=true;flash('PDF téléchargé.');
+ }catch(err){console.error(err);$('pdfMsg').textContent='La création du PDF a échoué. Vérifiez votre connexion internet puis réessayez.'}
+ finally{$('pdfGo').disabled=false;$('pdfGo').textContent='Télécharger le PDF'}
+});
+
 /* ---------- Comptes (Supabase) ---------- */
 const SB_URL='https://zukbjcqkcqmleipkilci.supabase.co',SB_KEY='sb_publishable_HIjEDl35G_OhBHcr0E72GQ_ib7oZw30';
 const SITE=location.origin+location.pathname;
@@ -756,6 +983,7 @@ async function push(){
  if(error){dirty=true;setSync('Non enregistré en ligne, nouvel essai…');clearTimeout(pushT);pushT=setTimeout(push,15000);return}
  if(dirty){push();return}
  setSync('Enregistré en ligne ✓');
+ uploadPhotos();
 }
 addEventListener('online',()=>{if(dirty)push()});
 addEventListener('beforeunload',e=>{if(mode==='cloud'&&dirty){e.preventDefault();e.returnValue=''}});
