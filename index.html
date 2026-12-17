@@ -137,12 +137,13 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
 /* Accès / comptes */
 #gate{position:fixed;inset:0;z-index:3000;background:var(--bg);overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #gate[hidden]{display:none}
-#gate .pitch{background:var(--ink);color:var(--bg);padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+#gate .pitch{background:#111;color:#fff;padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:18px}
 #gate .pitch h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 #gate .pitch ul{margin:0;padding-left:20px;font-size:17px;max-width:46ch}#gate .pitch li{margin-bottom:6px}
 #gate .road{height:14px;background:var(--acc);max-width:420px}
 #gate .card{padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;max-width:560px;width:100%}
 #gate form{padding:0;gap:12px}
+#gate form[hidden],#gate .tabs[hidden],#gate .alt[hidden]{display:none}
 #gate .tabs{display:flex;gap:0;margin-bottom:18px;border-bottom:1px solid var(--line)}
 #gate .tabs button{border:0;border-bottom:4px solid transparent;background:none;padding:8px 14px;font-weight:500}
 #gate .tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
