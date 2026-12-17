@@ -700,8 +700,10 @@ $('bAddDoc').addEventListener('click',()=>$('docFile').click());
 $('bAddFee').addEventListener('click',()=>{draftDocs.push({id:uid(),kind:'peage',amount:0,photo:false});renderDocs()});
 $('docFile').addEventListener('change',async()=>{
  const f=$('docFile').files[0];$('docFile').value='';if(!f)return;
+ const sv=$('bSave'),was=sv.disabled;sv.disabled=true;$('bAddDoc').textContent='Traitement de la photo…';
  try{const b=await compress(f);const id=uid();await idbPut(id,b);draftDocs.push({id,kind:'peage',amount:0,photo:true});renderDocs();$('docsBox').open=true}
  catch(e){flash('Impossible de lire cette image.')}
+ finally{sv.disabled=was&&!cur;$('bAddDoc').textContent='Ajouter un justificatif (photo)'}
 });
 
 function remember(label,coord){S.places=[{label,coord},...S.places.filter(p=>p.label!==label)].slice(0,30)}
