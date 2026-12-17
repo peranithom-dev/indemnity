@@ -1,5 +1,5 @@
 // Cache de l'application pour l'ouvrir hors connexion (le calcul d'itinéraire reste en ligne).
-const CACHE='ik-v1';
+const CACHE='ik-v2';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',
  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
