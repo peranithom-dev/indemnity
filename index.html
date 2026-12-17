@@ -12,8 +12,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script>try{const f=localStorage.getItem('ik.fond');if(f)document.documentElement.dataset.fond=f}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eee);--mute:light-dark(#5c5c58,#a8a8a2);--plane:light-dark(#d8d8d4,#2c2c2a);--soft:light-dark(#f1f1ef,#232322);--line:light-dark(#c4c4bf,#3d3d3a);--acc:#ffe600;--bad:light-dark(#b3261e,#ff8a80);--nav:260px}
+:root[data-fond=blanc]{color-scheme:light;--bg:#ffffff;--ink:#111111;--soft:#f1f1ef;--line:#c4c4bf;--mute:#5c5c58;--plane:#d8d8d4}
+:root[data-fond=noir]{color-scheme:dark;--bg:#1a1a19;--ink:#eeeeee;--soft:#232322;--line:#3d3d3a;--mute:#a8a8a2;--plane:#2c2c2a}
+:root[data-fond=marine]{color-scheme:dark;--bg:#0f1f3a;--ink:#f2f4f8;--soft:#18294a;--line:#2c3f63;--mute:#a9b6cc;--plane:#1c2d4d}
+:root[data-fond=foret]{color-scheme:dark;--bg:#12291f;--ink:#eef3ef;--soft:#1a3529;--line:#2f4c3e;--mute:#a8bdb1;--plane:#1e3a2d}
+:root[data-fond=bordeaux]{color-scheme:dark;--bg:#3a1020;--ink:#f7eef1;--soft:#4a1a2b;--line:#64303f;--mute:#cfaab6;--plane:#4f1f30}
+:root[data-fond=sable]{color-scheme:light;--bg:#f4ede1;--ink:#2a2218;--soft:#ebe2d2;--line:#d3c6b0;--mute:#6e6250;--plane:#e3d8c4}
+:root[data-fond=ciel]{color-scheme:light;--bg:#eaf3fb;--ink:#0f2236;--soft:#dbe9f6;--line:#b9cfe3;--mute:#4d6278;--plane:#cfe0f0}
+.fonds{display:flex;flex-wrap:wrap;gap:10px}
+.fonds button{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid var(--line)}
+.fonds button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.fonds i{width:32px;height:32px;border:1px solid rgba(128,128,128,.5);display:grid;place-items:center;font-style:normal;font-size:14px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:500;line-height:1.1;margin:0}
@@ -31,7 +43,7 @@ button.link{border:0;background:none;padding:6px 8px;min-height:36px;text-decora
 button:disabled{opacity:.45;cursor:default}
 
 /* Barre du haut et menu latéral */
-.bar{position:sticky;top:0;z-index:1500;display:flex;align-items:center;gap:12px;height:60px;padding:0 12px;background:var(--ink);color:var(--bg)}
+.bar{position:sticky;top:0;z-index:1500;display:flex;align-items:center;gap:12px;height:60px;padding:0 12px;background:#111;color:#fff}
 .bar .burger{border:0;background:none;color:inherit;width:44px;padding:0;font-size:24px}
 .bar b{font-weight:500;font-size:18px}#barInfo{margin-left:auto;font-size:14px;opacity:.8}
 nav{position:fixed;z-index:1600;top:0;bottom:0;left:0;width:var(--nav);max-width:85vw;background:var(--bg);border-right:1px solid var(--ink);transform:translateX(-102%);transition:transform .2s;display:flex;flex-direction:column;padding:12px 0}
@@ -62,7 +74,7 @@ form{padding:24px 24px 24px 0;display:grid;gap:14px;align-content:start}
 .addr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
 .addr button{padding:0;font-size:20px}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px;margin:0}
-.check input{width:22px;min-height:22px;height:22px;accent-color:#111}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
 .mapbox{position:relative;background:var(--plane);min-height:440px}
 #map{position:absolute;inset:0}
 .result{position:absolute;z-index:500;left:16px;bottom:16px;right:16px;background:var(--bg);border:1px solid var(--ink);padding:14px 16px;display:flex;gap:18px 28px;flex-wrap:wrap;align-items:end}
@@ -354,6 +366,11 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
   <div class="secthead"><h2>Vos véhicules</h2><button type="button" id="bAddVeh">Ajouter un véhicule</button></div>
   <div class="veh" id="vehList"></div>
   <p class="note">La puissance fiscale (CV) figure sur la carte grise, rubrique P.6. Les véhicules 100 % électriques bénéficient d'une majoration de 20 %.</p>
+ </section>
+ <section>
+  <h2>Couleur de fond</h2>
+  <div class="fonds" id="fonds"></div>
+  <p class="note">« Automatique » suit le réglage clair ou sombre de votre appareil. Le choix est mémorisé sur cet appareil.</p>
  </section>
  <section>
   <h2>Pour l'état imprimé</h2>
@@ -718,6 +735,13 @@ function boot(d){
  if(map)map.setView([46.6,2.4],6),layer.clearLayers();
 }
 
+const FONDS=[['auto','Automatique','linear-gradient(135deg,#fff 50%,#1a1a19 50%)','#111'],['blanc','Blanc','#ffffff','#111111'],['noir','Noir','#1a1a19','#eeeeee'],['marine','Bleu marine','#0f1f3a','#f2f4f8'],['foret','Vert forêt','#12291f','#eef3ef'],['bordeaux','Bordeaux','#3a1020','#f7eef1'],['sable','Sable','#f4ede1','#2a2218'],['ciel','Bleu ciel','#eaf3fb','#0f2236']];
+function renderFonds(){const cur=document.documentElement.dataset.fond||'auto';$('fonds').innerHTML=FONDS.map(([k,l,b,i])=>`<button type="button" data-fond="${k}" aria-pressed="${k===cur}"><i style="background:${b};color:${i}">Aa</i>${l}</button>`).join('')}
+$('fonds').addEventListener('click',e=>{const b=e.target.closest('[data-fond]');if(!b)return;const k=b.dataset.fond;
+ if(k==='auto'){delete document.documentElement.dataset.fond;try{localStorage.removeItem('ik.fond')}catch(_){}}
+ else{document.documentElement.dataset.fond=k;try{localStorage.setItem('ik.fond',k)}catch(_){}}
+ renderFonds();});
+renderFonds();
 /* ---------- Comptes (Supabase) ---------- */
 const SB_URL='https://zukbjcqkcqmleipkilci.supabase.co',SB_KEY='sb_publishable_HIjEDl35G_OhBHcr0E72GQ_ib7oZw30';
 const SITE=location.origin+location.pathname;
