@@ -222,6 +222,11 @@ footer{padding:24px 0 48px;font-size:14px;color:var(--mute)}
    <div><label for="date">Date</label><input type="date" id="date" required></div>
    <div><label for="vehicle">Véhicule</label><select id="vehicle"></select></div>
   </div>
+  <div class="row">
+   <div><label for="cvQuick">Puissance fiscale (carte grise, P.6)</label><select id="cvQuick"></select></div>
+   <label class="check" style="align-self:end"><input type="checkbox" id="elecQuick"> 100 % électrique</label>
+  </div>
+  <a href="#reglages" style="font-size:14px;color:var(--mute);margin-top:-6px">Ajouter un autre véhicule ou le renommer</a>
   <div class="addr">
    <div class="ac"><label for="from">Adresse de départ</label><input id="from" placeholder="Ex. 12 rue de la République, Lyon" required role="combobox" aria-expanded="false" aria-autocomplete="list"><ul hidden role="listbox"></ul></div>
    <button type="button" id="swap" title="Inverser départ et arrivée" aria-label="Inverser départ et arrivée">⇅</button>
@@ -640,8 +645,17 @@ function renderVeh(){
   <label class="check"><input type="checkbox" data-k="elec"${v.elec?' checked':''}> 100 % électrique</label>
   <button type="button" class="link" data-rm${S.vehicles.length<2?' disabled':''}>Retirer</button></div>`).join('');
  fillSelect($('vehicle'),S.vehicles.map(v=>[v.id,vehLabel(v)]),$('vehicle').value);
+ syncQuick();
  fillSelect($('fVeh'),[['','Tous les véhicules'],...S.vehicles.map(v=>[v.id,v.name])],$('fVeh').value);
 }
+function syncQuick(){
+ const v=vehById($('vehicle').value);if(!v)return;
+ fillSelect($('cvQuick'),(CV_OPTS[v.type]||CV_OPTS.voiture).map(([k,l])=>[k,l]),v.cv);
+ $('elecQuick').checked=!!v.elec;
+}
+$('vehicle').addEventListener('change',syncQuick);
+$('cvQuick').addEventListener('change',()=>{const v=vehById($('vehicle').value);v.cv=+$('cvQuick').value;save();renderAll();showResult();flash(`Puissance de « ${v.name} » enregistrée.`)});
+$('elecQuick').addEventListener('change',()=>{const v=vehById($('vehicle').value);v.elec=$('elecQuick').checked;save();renderAll();showResult()});
 $('vehList').addEventListener('change',e=>{
  const row=e.target.closest('.vrow'),k=e.target.dataset.k;if(!row||!k)return;const v=S.vehicles.find(x=>x.id===row.dataset.id);
  if(k==='elec')v.elec=e.target.checked;else if(k==='cv')v.cv=+e.target.value;else if(k==='type'){v.type=e.target.value;v.cv=CV_OPTS[v.type][0][0]}else v[k]=e.target.value.trim()||'Véhicule';
